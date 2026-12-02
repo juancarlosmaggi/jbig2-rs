@@ -1,10 +1,16 @@
-# JBIG2 Decoder in Rust
+# jbig2-rs
 
-A pure Rust implementation of a JBIG2 decoder.
+Pure Rust JBIG2 decoder for images and PDFs.
 
-## Overview
+JBIG2 is a bi-level image compression standard used in document and PDF
+workflows. This crate decodes complete JBIG2 documents and PDF-style streams
+(including global dictionaries) into packed 1bpp bitmaps. A stable C ABI is
+available behind the `ffi` feature for iOS, Android, and other native
+embeddings.
 
-This crate provides a permissive JBIG2 decoder written entirely in Rust. JBIG2 is a lossless/lossy compression standard for bi-level images, commonly used in document imaging workflows.
+Used in [Lumlu](https://lumlu.app), a cross-platform PDF and EPUB reader.
+
+Licensed under MIT OR Apache-2.0.
 
 ## Features
 
@@ -14,14 +20,16 @@ This crate provides a permissive JBIG2 decoder written entirely in Rust. JBIG2 i
 - Standard and custom Huffman table handling
 - Validation and structured error reporting
 - Bounded embedding API that returns packed 1bpp page output
+- Optional C ABI (`--features ffi`), CLI, and PNG export
+- Fuzz targets (`cargo fuzz`) and Criterion benchmarks
 
 ## Getting Started
 
-Add this to your `Cargo.toml`:
+The crate is not yet published to crates.io. Add a git dependency:
 
 ```toml
 [dependencies]
-jbig2-rs = "0.1.0"
+jbig2-rs = { git = "https://github.com/juancarlosmaggi/jbig2-rs" }
 ```
 
 The default feature set builds the decoder core only. It does not pull CLI or
@@ -118,7 +126,7 @@ This example expands the packed 1bpp bitmap and writes a PNG file. Add `image` t
 ```toml
 [dependencies]
 image = "0.25"
-jbig2-rs = "0.1.0"
+jbig2-rs = { git = "https://github.com/juancarlosmaggi/jbig2-rs" }
 ```
 
 ```rust
@@ -230,6 +238,12 @@ Flags:
 
 ## Architecture
 
+Decode proceeds as: parse JBIG2 segments → Huffman, arithmetic, or MMR coding
+→ region decoders (symbol / text / halftone / generic / refinement) → page
+assembly → packed 1bpp bitmap output. `decode_page` in `portable` is the
+preferred embedding entry point; `--features ffi` exports the same path
+through a stable C ABI (`include/jbig2_rs.h`).
+
 - `parser`: Segment parsing and processing
 - `huffman`: Huffman decoding and table management
 - `parser::visitor`: Segment visitor and page assembly
@@ -237,6 +251,7 @@ Flags:
 - `document`: Document and page types
 - `portable`: Embeddable packed-page API
 - `arithmetic`: Arithmetic decoder implementation
+- `ffi`: Optional C ABI (`--features ffi`)
 
 ## Feature Model
 
